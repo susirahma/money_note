@@ -13,6 +13,9 @@ class MoneyNoteApp extends StatelessWidget {
         primarySwatch: Colors.indigo,
         scaffoldBackgroundColor: Colors.grey[100],
         visualDensity: VisualDensity.adaptivePlatformDensity,
+        textTheme: TextTheme(
+          bodyMedium: TextStyle(fontFamily: 'Roboto', color: Colors.black87),
+        ),
       ),
       home: MainNavigation(),
       debugShowCheckedModeBanner: false,
@@ -36,7 +39,10 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
+      body: AnimatedSwitcher(
+        duration: Duration(milliseconds: 300),
+        child: _screens[_currentIndex],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         backgroundColor: Colors.white,
@@ -44,14 +50,12 @@ class _MainNavigationState extends State<MainNavigation> {
         unselectedItemColor: Colors.grey,
         elevation: 10,
         onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          setState(() => _currentIndex = index);
         },
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.add), label: 'Add'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Report'),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
+          BottomNavigationBarItem(icon: Icon(Icons.add_circle), label: 'Tambah'),
+          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Laporan'),
         ],
       ),
     );
@@ -61,9 +65,9 @@ class _MainNavigationState extends State<MainNavigation> {
 // ------------------- HOME SCREEN -------------------
 class HomeScreen extends StatelessWidget {
   final List<Map<String, String>> transactions = [
-    {"title": "Groceries", "amount": "\$50"},
-    {"title": "Transport", "amount": "\$15"},
-    {"title": "Subscription", "amount": "\$10"},
+    {"title": "Makan Siang", "amount": "- Rp25.000"},
+    {"title": "Transportasi", "amount": "- Rp10.000"},
+    {"title": "Gaji Bulanan", "amount": "+ Rp2.000.000"},
   ];
 
   @override
@@ -81,24 +85,34 @@ class HomeScreen extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                  colors: [Colors.indigo, Colors.purple],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight),
+                colors: [Colors.indigo, Colors.deepPurple],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(30),
-                  bottomRight: Radius.circular(30)),
+                bottomLeft: Radius.circular(30),
+                bottomRight: Radius.circular(30),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Welcome,",
-                  style: TextStyle(color: Colors.white, fontSize: 24),
+                  "Halo 👋",
+                  style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 5),
                 Text(
-                  "Here is your financial overview",
+                  "Ringkasan keuanganmu hari ini:",
                   style: TextStyle(color: Colors.white70, fontSize: 16),
+                ),
+                SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildSummaryCard("Pemasukan", "Rp 2.000.000", Colors.greenAccent),
+                    _buildSummaryCard("Pengeluaran", "Rp 35.000", Colors.redAccent),
+                  ],
                 ),
               ],
             ),
@@ -108,27 +122,57 @@ class HomeScreen extends StatelessWidget {
               padding: EdgeInsets.all(16),
               itemCount: transactions.length,
               itemBuilder: (context, index) {
-                return Card(
-                  elevation: 3,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15)),
-                  margin: EdgeInsets.symmetric(vertical: 8),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.indigo,
-                      child: Icon(Icons.attach_money, color: Colors.white),
-                    ),
-                    title: Text(transactions[index]['title']!),
-                    trailing: Text(
-                      transactions[index]['amount']!,
-                      style: TextStyle(
-                          color: Colors.green, fontWeight: FontWeight.bold),
+                final isIncome = transactions[index]['amount']!.contains('+');
+                return AnimatedContainer(
+                  duration: Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  margin: EdgeInsets.symmetric(vertical: 6),
+                  child: Card(
+                    elevation: 4,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: isIncome ? Colors.green : Colors.redAccent,
+                        child: Icon(
+                          isIncome ? Icons.arrow_downward : Icons.arrow_upward,
+                          color: Colors.white,
+                        ),
+                      ),
+                      title: Text(
+                        transactions[index]['title']!,
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: Text(
+                        transactions[index]['amount']!,
+                        style: TextStyle(
+                          color: isIncome ? Colors.green : Colors.red,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                 );
               },
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(String title, String amount, Color color) {
+    return Container(
+      width: 150,
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          Text(title, style: TextStyle(color: Colors.white, fontSize: 16)),
+          SizedBox(height: 5),
+          Text(amount, style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -145,73 +189,70 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
   String _title = '';
   double _amount = 0;
+  String _type = 'Pengeluaran';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Add Transaction'),
+        title: Text('Tambah Transaksi'),
         backgroundColor: Colors.indigo,
       ),
       body: Padding(
         padding: const EdgeInsets.all(20.0),
         child: Form(
           key: _formKey,
-          child: Column(
+          child: ListView(
             children: [
-              TextFormField(
+              DropdownButtonFormField<String>(
+                value: _type,
                 decoration: InputDecoration(
-                  labelText: 'Title',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                  labelText: 'Jenis Transaksi',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                onSaved: (value) => _title = value!,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a title';
-                  }
-                  return null;
-                },
+                items: ['Pemasukan', 'Pengeluaran']
+                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                    .toList(),
+                onChanged: (val) => setState(() => _type = val!),
               ),
               SizedBox(height: 20),
               TextFormField(
                 decoration: InputDecoration(
-                  labelText: 'Amount',
+                  labelText: 'Judul',
                   filled: true,
                   fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onSaved: (value) => _title = value!,
+                validator: (value) => value!.isEmpty ? 'Masukkan judul' : null,
+              ),
+              SizedBox(height: 20),
+              TextFormField(
+                decoration: InputDecoration(
+                  labelText: 'Nominal (Rp)',
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 keyboardType: TextInputType.number,
                 onSaved: (value) => _amount = double.tryParse(value!) ?? 0,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter an amount';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'Enter a valid number';
-                  }
-                  return null;
-                },
+                validator: (value) => value!.isEmpty ? 'Masukkan nominal' : null,
               ),
               SizedBox(height: 30),
-              ElevatedButton(
+              ElevatedButton.icon(
+                icon: Icon(Icons.save),
+                label: Text('Simpan Transaksi'),
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 50, vertical: 15),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20))),
-                child: Text('Add Transaction', style: TextStyle(fontSize: 16)),
+                  backgroundColor: Colors.indigo,
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
                 onPressed: () {
                   if (_formKey.currentState!.validate()) {
                     _formKey.currentState!.save();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content:
-                            Text('Transaction Added: $_title - \$$_amount'),
+                        content: Text('$_type disimpan: $_title - Rp$_amount'),
                         duration: Duration(seconds: 2),
                       ),
                     );
@@ -232,21 +273,27 @@ class ReportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Report'),
+        title: Text('Laporan Keuangan'),
         backgroundColor: Colors.indigo,
       ),
       body: Center(
-        child: Container(
-          padding: EdgeInsets.all(20),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.bar_chart, size: 80, color: Colors.indigo),
+              Icon(Icons.insert_chart, size: 100, color: Colors.indigo),
               SizedBox(height: 20),
               Text(
-                'Your financial report will appear here',
+                'Laporan Keuanganmu akan tampil di sini 📊',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 18, color: Colors.black54),
+              ),
+              SizedBox(height: 20),
+              Text(
+                'Segera tambahkan transaksi untuk melihat laporan!',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: Colors.grey),
               ),
             ],
           ),
